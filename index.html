@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Escala 12x60 – Calendário</title>
+<style>
+  :root{
+    --bg:#0f172a;        /* slate-900 */
+    --fg:#e2e8f0;        /* slate-200 */
+    --muted:#94a3b8;     /* slate-400 */
+    --accent:#22c55e;    /* green-500 */
+    --accent-weak:#16a34a;/* green-600 */
+    --grid:#1f2937;      /* gray-800 */
+    --card:#111827;      /* gray-900 */
+    --work:#064e3b;      /* emerald-900 */
+    --work-ring:#34d399; /* emerald-300 */
+    --today:#1d4ed8;     /* blue-700 */
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+    --radius: 16px;
+  }
+  body{
+    margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    background: linear-gradient(180deg, #0b1220, #0a0f1a 30%, #0a0e19 60%, #0a0d18 100%);
+    color:var(--fg);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .app{ width:min(1000px, 96vw); }
+  .header{
+    display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:14px;
+  }
+  .title{ font-size:clamp(18px,2.2vw,24px); font-weight:700; letter-spacing:.3px; }
+  .controls{
+    display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+  }
+  .card{
+    background:rgba(17,24,39,.7);
+    border:1px solid #223;
+    backdrop-filter:saturate(120%) blur(6px);
+    border-radius:var(--radius);
+    padding:16px;
+    box-shadow:var(--shadow);
+  }
+  .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  label{ font-size:14px; color:var(--muted); }
+  input[type="date"]{
+    background:#0b1220; color:var(--fg); border:1px solid #283449; border-radius:10px; padding:10px 12px;
+    outline:none; box-shadow:inset 0 0 0 1px transparent; transition:.15s;
+  }
+  input[type="date"]:focus{ border-color:#375075; box-shadow:0 0 0 3px rgba(59,130,246,.25); }
+  button{
+    background:var(--accent); color:#052e1a; border:0; padding:10px 12px; border-radius:10px; font-weight:700; cursor:pointer;
+    transition:.15s; box-shadow:0 6px 20px rgba(34,197,94,.25);
+  }
+  button:hover{ background:var(--accent-weak); transform:translateY(-1px); }
+  button.ghost{
+    background:transparent; color:var(--fg); border:1px solid #2a364b; box-shadow:none;
+  }
+  button.ghost:hover{ border-color:#3b4f70; }
+  .legend{ display:flex; gap:12px; align-items:center; color:var(--muted); font-size:13px; }
+  .dot{ width:14px; height:14px; border-radius:4px; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .dot.work{ background:linear-gradient(180deg,#0b6b4b,#064e3b); outline:1px solid rgba(52,211,153,.5); }
+  .dot.off{ background:#0b1220; outline:1px solid #223; }
+  .dot.today{ background:linear-gradient(180deg,#2a59c9,#1d4ed8); outline:1px solid #3b82f6; }
+
+  .cal{
+    margin-top:16px; background:var(--card); border:1px solid #223; border-radius:var(--radius); box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .cal-head{
+    display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#0b1220; border-bottom:1px solid #223;
+  }
+  .cal-nav{ display:flex; gap:8px; }
+  .month{ font-weight:700; letter-spacing:.3px; }
+  .grid{
+    display:grid; grid-template-columns:repeat(7,1fr);
+  }
+  .dow{
+    padding:10px 6px; text-align:center; font-size:12px; color:var(--muted); background:#0f1626; border-bottom:1px solid #223;
+  }
+  .day{
+    min-height:80px; border-right:1px solid var(--grid); border-bottom:1px solid var(--grid); position:relative; padding:8px;
+    display:flex; align-items:flex-start; justify-content:flex-end;
+  }
+  .day:nth-child(7n){ border-right:none; }
+  .num{
+    font-size:13px; color:var(--muted);
+    width:26px; height:26px; display:flex; align-items:center; justify-content:center; border-radius:8px;
+  }
+  .workday{
+    background:linear-gradient(180deg,#0b6b4b 0%, #064e3b 100%);
+    box-shadow:inset 0 0 0 1px rgba(52,211,153,.4), 0 6px 16px rgba(16,185,129,.25);
+  }
+  .today-ring .num{
+    outline:2px solid var(--today);
+    color:#cbd5e1;
+  }
+  .out{ background:#0b1220; color:#42526b; }
+  .hint{ position:absolute; left:8px; bottom:6px; font-size:11px; color:#9fe7c3; font-weight:600; letter-spacing:.2px; }
+  .foot{ padding:10px 14px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; align-items:center; }
+  @media (max-width:700px){
+    .day{ min-height:64px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title">Escala 12x60 – Dias de Trabalho e Folga</div>
+      <div class="legend">
+        <span><span class="dot work"></span>Trabalho</span>
+        <span><span class="dot off"></span>Folga</span>
+        <span><span class="dot today"></span>Hoje</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <label for="lastWork">Último dia trabalhado:</label>
+        <input id="lastWork" type="date" />
+        <button id="btnHoje" class="ghost" title="Voltar para o mês atual">Hoje</button>
+        <button id="btnLimpar" class="ghost" title="Limpar seleção">Limpar</button>
+      </div>
+      <small style="color:var(--muted); display:block; margin-top:8px;">
+        Regra usada: **12x60 ⇒ ciclo de 72h** (marca como trabalhado todo <b>3º dia</b> a partir da data informada).
+      </small>
+    </div>
+
+    <div class="cal">
+      <div class="cal-head">
+        <div class="cal-nav">
+          <button id="prev">◀</button>
+          <button id="next">▶</button>
+        </div>
+        <div class="month" id="monthLabel"></div>
+        <div class="cal-nav">
+          <button id="goToday" class="ghost">Ir para mês atual</button>
+        </div>
+      </div>
+      <div class="grid" id="dow">
+        <!-- DOM SEG TER QUA QUI SEX SAB -->
+      </div>
+      <div class="grid" id="days"></div>
+      <div class="foot">
+        <div id="summary"></div>
+        <div style="opacity:.8">Fuso: America/Sao_Paulo</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  // ---- Config ---------------------------------------------------------------
+  // Escala 12x60 => ciclo de 72h ~ marca como trabalho a cada 3 dias.
+  const CYCLE_DAYS = 3;
+
+  // ---- Estado ---------------------------------------------------------------
+  const tz = 'America/Sao_Paulo';
+  const today = toLocalDate(new Date());
+  let view = { year: today.getFullYear(), month: today.getMonth() }; // month: 0-11
+  let lastWork = loadLastWork(); // Date | null
+
+  // ---- Elementos ------------------------------------------------------------
+  const elLastWork = document.getElementById('lastWork');
+  const elMonth = document.getElementById('monthLabel');
+  const elDays = document.getElementById('days');
+  const elDOW = document.getElementById('dow');
+  const elSummary = document.getElementById('summary');
+
+  // Render headers for week (Brazil: Domingo primeiro)
+  const DOW = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+  elDOW.innerHTML = DOW.map(d=>`<div class="dow">${d}</div>`).join('');
+
+  // Pre-fill date from localStorage if exists
+  if (lastWork) {
+    elLastWork.value = toInputValue(lastWork);
+  }
+
+  // ---- Eventos --------------------------------------------------------------
+  document.getElementById('prev').addEventListener('click', ()=>{ shiftMonth(-1); });
+  document.getElementById('next').addEventListener('click', ()=>{ shiftMonth(1); });
+  document.getElementById('goToday').addEventListener('click', ()=>{ goToToday(); });
+  document.getElementById('btnHoje').addEventListener('click', ()=>{
+    lastWork = toLocalDate(new Date());
+    elLastWork.value = toInputValue(lastWork);
+    saveLastWork(lastWork);
+    render();
+  });
+  document.getElementById('btnLimpar').addEventListener('click', ()=>{
+    lastWork = null;
+    elLastWork.value = '';
+    saveLastWork(null);
+    render();
+  });
+  elLastWork.addEventListener('change', (e)=>{
+    const v = e.target.value;
+    lastWork = v ? new Date(v + 'T00:00:00') : null;
+    saveLastWork(lastWork);
+    render();
+  });
+
+  // ---- Funções de data ------------------------------------------------------
+  function toLocalDate(d){
+    // normaliza para 00:00 em tz local (aproximação)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function toInputValue(d){
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  function daysInMonth(year, month){
+    return new Date(year, month+1, 0).getDate();
+  }
+  function startWeekday(year, month){
+    return new Date(year, month, 1).getDay(); // 0=Dom...6=Sáb
+  }
+  function diffDays(a, b){
+    // a - b em dias (datas normalizadas)
+    const MS = 24*60*60*1000;
+    const da = toLocalDate(a).getTime();
+    const db = toLocalDate(b).getTime();
+    return Math.round((da - db)/MS);
+  }
+
+  // ---- Regra da escala ------------------------------------------------------
+  function isWorkDay(date){
+    if (!lastWork) return false;
+    const diff = diffDays(date, lastWork);
+    return diff >= 0 && diff % CYCLE_DAYS === 0;
+  }
+
+  // ---- Persistência ---------------------------------------------------------
+  function saveLastWork(d){
+    if (!d){ localStorage.removeItem('escala_12x60_lastWork'); return; }
+    localStorage.setItem('escala_12x60_lastWork', d.toISOString().slice(0,10));
+  }
+  function loadLastWork(){
+    const v = localStorage.getItem('escala_12x60_lastWork');
+    if (!v) return null;
+    return new Date(v + 'T00:00:00');
+  }
+
+  // ---- Navegação ------------------------------------------------------------
+  function shiftMonth(delta){
+    const m = view.month + delta;
+    view.year = view.year + Math.floor(m/12);
+    view.month = ((m%12)+12)%12;
+    render();
+  }
+  function goToToday(){
+    view.year = today.getFullYear();
+    view.month = today.getMonth();
+    render();
+  }
+
+  // ---- Render ---------------------------------------------------------------
+  function render(){
+    // Label do mês
+    const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year:'numeric', timeZone: tz }).format(new Date(view.year, view.month, 1));
+    elMonth.textContent = capitalize(monthName);
+
+    // Grade de dias
+    const firstDow = startWeekday(view.year, view.month); // 0..6 (Dom..Sáb)
+    const total = daysInMonth(view.year, view.month);
+    const prevMonthDays = daysInMonth(view.year, (view.month+11)%12);
+
+    const cells = [];
+    // Preencher início com dias do mês anterior
+    for (let i=0; i<firstDow; i++){
+      const dayNum = prevMonthDays - firstDow + i + 1;
+      cells.push(renderDay(view.year, view.month-1, dayNum, true));
+    }
+    // Dias do mês atual
+    for (let d=1; d<=total; d++){
+      cells.push(renderDay(view.year, view.month, d, false));
+    }
+    // Completar até múltiplo de 7
+    while (cells.length % 7 !== 0){
+      const idx = cells.length - (firstDow + total);
+      const dayNum = idx + 1;
+      cells.push(renderDay(view.year, view.month+1, dayNum, true));
+    }
+
+    elDays.innerHTML = cells.join('');
+
+    // Resumo
+    const periodStart = new Date(view.year, view.month, 1);
+    const periodEnd = new Date(view.year, view.month, total);
+    const workedCount = countWorkedInRange(periodStart, periodEnd);
+    elSummary.innerHTML = lastWork
+      ? `Neste mês: <b>${workedCount}</b> dia(s) de <b>trabalho</b> marcados.`
+      : `Defina o <b>Último dia trabalhado</b> para colorir o calendário.`;
+  }
+
+  function countWorkedInRange(start, end){
+    if (!lastWork) return 0;
+    let count = 0;
+    const d = new Date(start);
+    while (d <= end){
+      if (isWorkDay(d)) count++;
+      d.setDate(d.getDate()+1);
+    }
+    return count;
+  }
+
+  function renderDay(year, month, day, isOut){
+    const d = new Date(year, month, day);
+    const inThisMonth = d.getMonth() === view.month && d.getFullYear() === view.year;
+    const isToday = sameDate(d, today);
+    const work = inThisMonth && isWorkDay(d);
+
+    const classes = ['day'];
+    if (isOut) classes.push('out');
+    if (isToday) classes.push('today-ring');
+
+    const numClasses = ['num'];
+    if (work) numClasses.push('workday');
+
+    const hint = work ? `<div class="hint">TRAB</div>` : '';
+
+    return `
+      <div class="${classes.join(' ')}" title="${d.toLocaleDateString('pt-BR')}">
+        <div class="${numClasses.join(' ')}">${d.getDate()}</div>
+        ${hint}
+      </div>
+    `;
+  }
+
+  function sameDate(a,b){
+    return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+  }
+  function capitalize(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // ---- Start ---------------------------------------------------------------
+  render();
+})();
+</script>
+</body>
+</html>
